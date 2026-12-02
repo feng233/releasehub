@@ -209,13 +209,13 @@ class ApiTest(unittest.TestCase):
         updated = self.request(
             "PUT",
             "/api/settings",
-            {"github_token": "ghp_abcdefgh1234", "compression_level": 1},
+            {"github_token": "test-token-not-real", "compression_level": 1},
             cookie=self.cookie,
         )
         self.assertEqual(updated["status"], 200, updated["body"])
         self.assertEqual(updated["json"]["settings"]["compression_level"], 1)
         self.assertTrue(updated["json"]["settings"]["github_token_set"])
-        self.assertNotIn("ghp_abcdefgh1234", json.dumps(updated["json"]))
+        self.assertNotIn("test-token-not-real", json.dumps(updated["json"]))
 
         bad_proxy = self.request(
             "PUT",
