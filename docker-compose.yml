@@ -1,0 +1,39 @@
+services:
+  releasehub:
+    build:
+      context: .
+      args:
+        APP_VERSION: "1.2.1"
+    image: releasehub:latest
+    container_name: releasehub
+    restart: unless-stopped
+    ports:
+      - "${PORT:-8080}:${PORT:-8080}"
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+      PORT: ${PORT:-8080}
+      PUID: ${PUID:-1000}
+      PGID: ${PGID:-1000}
+      # 首次启动不设置时，会在日志里生成随机管理员密码。
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      RESET_PASSWORD: ${RESET_PASSWORD:-0}
+      COOKIE_SECURE: ${COOKIE_SECURE:-0}
+      AUTH_DISABLED: ${AUTH_DISABLED:-0}
+      FORCE_CHOWN: ${FORCE_CHOWN:-0}
+      SCHEDULER_ENABLED: ${SCHEDULER_ENABLED:-1}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    volumes:
+      - ./data:/data
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os; import urllib.request; urllib.request.build_opener(urllib.request.ProxyHandler({})).open('http://127.0.0.1:' + (os.getenv('PORT') or '8080') + '/healthz').read()"]
+      interval: 30s
+      timeout: 6s
+      start_period: 15s
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
