@@ -38,7 +38,7 @@ ReleaseHub 定时检查你关注的 GitHub 仓库，发现新 Release 后自动�
 - 概览页“全部项目 / 打开版本库 / 日志”改为右箭头图标，避免误导为下拉菜单。
 - 左侧项目栏和全局导航栏固定；旧数据库自动迁移下载速度字段。
 
-[概览截图](docs/preview-dashboard.png) · [登录页截图](docs/preview-login.png) · [移动端截图](docs/preview-mobile.png) · [单项长列表截图](docs/preview-single.png) · [线上实机版本库截图](docs/preview-live.png)
+[概览截图](docs/preview-dashboard.png) · [登录页截图](docs/preview-login.png) · [移动端截图](docs/preview-mobile.png) · [单项长列表截图](docs/preview-single.png)
 
 ---
 
