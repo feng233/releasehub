@@ -1,6 +1,11 @@
 # ReleaseHub · 版本港
 
+[![GitHub stars](https://img.shields.io/github/stars/feng233/releasehub?style=social)](https://github.com/feng233/releasehub)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 一个可以部署在 **Armbian / ARM64 / ARMv7 / x86_64 Docker** 上的 GitHub Release 监控与归档工具。
+
+项目地址：<https://github.com/feng233/releasehub>
 
 ReleaseHub 定时检查你关注的 GitHub 仓库，发现新 Release 后自动下载附件、压缩保存，并提供网页界面进行项目管理、HTTP/SOCKS 代理配置和版本回滚。
 
@@ -64,7 +69,8 @@ ReleaseHub 定时检查你关注的 GitHub 仓库，发现新 Release 后自动�
 ## 快速开始（Docker Compose）
 
 ```bash
-# 1. 进入项目目录
+# 1. 获取项目
+git clone https://github.com/feng233/releasehub.git
 cd releasehub
 
 # 2. 可选：设置管理员密码和时区
