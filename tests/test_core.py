@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import shutil
 import sqlite3
+import tarfile
 import threading
 import time
 import unittest
@@ -216,6 +217,20 @@ class ManagerTest(unittest.TestCase):
         self.assertEqual(project["last_error"], "")
         with self.assertRaises(ValueError):
             self.manager.delete_release(int(by_tag["v2.0.0"]["id"]))
+
+    def test_targz_archive_includes_source(self):
+        self.db.update_project(int(self.project["id"]), {"archive_format": "tar.gz"})
+        FakeGitHub.set_releases(
+            [fake_release(1, "v1", "2026-01-01T00:00:00Z", 11, "tool.zip", 3)],
+            {11: b"abc"},
+        )
+        self.manager.check_project(int(self.project["id"]), manual=True)
+        release = self.db.list_releases(project_id=int(self.project["id"]))[0]
+        archive = self.data / release["archive_path"]
+        with tarfile.open(archive, "r:gz") as handle:
+            self.assertEqual(
+                sorted(handle.getnames()), ["source-code.tar.gz", "tool.zip"]
+            )
 
     def test_retention_pin_and_rollback(self):
         FakeGitHub.set_releases(
