@@ -13,6 +13,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Callable
+from urllib.parse import quote
 
 from .archive import archive_extension, build_archive
 from .database import Database
@@ -603,7 +604,7 @@ class ReleaseManager:
         return hashlib.sha256(json_dumps(signature).encode("utf-8")).hexdigest()
 
     # ---------------------------------------------------------------- downloads
-    def submit_download(self, release_id: int) -> bool:
+    def submit_download(self, release_id: int, *, pin: bool = False) -> bool:
         release = self.db.get_release(release_id)
         if not release:
             return False
@@ -613,6 +614,12 @@ class ReleaseManager:
         lock = self._get_lock(int(project["id"]))
         if not lock.acquire(blocking=False):
             return False
+        if pin:
+            self.db.update_release(release_id, {"pinned": 1})
+            self.db.log(
+                "info", f"{release['tag']} 手动下载，已自动固定",
+                project_id=int(project["id"]), project_name=project["display_name"],
+            )
         self._set_state(
             int(project["id"]), "queued", release_id=release_id,
             project_name=project["display_name"], progress=0,
@@ -713,6 +720,32 @@ class ReleaseManager:
             )
             raise
 
+    def _source_asset(
+        self, project: dict[str, Any], release: dict[str, Any], fmt: str
+    ) -> dict[str, Any] | None:
+        owner = str(project.get("owner") or "").strip()
+        repo = str(project.get("repo") or "").strip()
+        tag = str(release.get("tag") or "").strip()
+        if not owner or not repo or not tag:
+            return None
+        source_zip = fmt != "tar.gz"
+        return {
+            "id": f"source:{release['id']}:{fmt}",
+            "name": "source-code.zip" if source_zip else "source-code.tar.gz",
+            "size": 0,
+            "content_type": "application/zip" if source_zip else "application/gzip",
+            "url": (
+                f"https://api.github.com/repos/{quote(owner)}/{quote(repo)}/"
+                f"{'zipball' if source_zip else 'tarball'}/{quote(tag, safe='')}"
+            ),
+            "browser_download_url": (
+                f"https://github.com/{owner}/{repo}/archive/refs/tags/"
+                f"{quote(tag, safe='')}{'.zip' if source_zip else '.tar.gz'}"
+            ),
+            "accept": "application/vnd.github+json",
+            "source": True,
+        }
+
     def _download_release_inner(
         self,
         project_id: int,
@@ -775,6 +808,11 @@ class ReleaseManager:
                 project_id=project_id, project_name=name,
             )
             return
+
+        fmt = project.get("archive_format") or "zip"
+        source_asset = self._source_asset(project, release, fmt)
+        if source_asset:
+            assets.insert(0, source_asset)
 
         total_size = sum(int(asset.get("size") or 0) for asset in assets)
         free = shutil.disk_usage(self.data_dir).free
@@ -875,7 +913,6 @@ class ReleaseManager:
                 project_name=name, progress=94, text="正在压缩归档...",
                 speed=0, downloaded=downloaded_bytes, total=total_size,
             )
-            fmt = project.get("archive_format") or "zip"
             ext = archive_extension(fmt)
             tag = sanitize_filename(release["tag"], fallback="release", max_length=80)
             folder = self._project_folder(project)
@@ -905,7 +942,7 @@ class ReleaseManager:
                     "archive_size": archive_size,
                     "checksum": checksum,
                     "asset_count": len(downloaded_assets),
-                    "total_size": total_size,
+                    "total_size": max(total_size, downloaded_bytes),
                     "error": "",
                     "progress": 100,
                     "progress_text": "已完成",
@@ -932,7 +969,7 @@ class ReleaseManager:
             self.db.log(
                 "success",
                 f"{release['tag']} 已保存（{len(downloaded_assets)} 个文件，"
-                f"{format_bytes(archive_size)}，{fmt}）",
+                f"{format_bytes(archive_size)}，{fmt}，含源码）",
                 project_id=project_id, project_name=name,
             )
             try:

@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any, Callable
 from urllib.parse import parse_qs, quote, urlsplit
 
-from .archive import ARCHIVE_FORMATS, archive_extension, archive_mime
+from .archive import ARCHIVE_FORMATS, archive_extension, archive_mime, list_archive
 from .auth import (
     COOKIE_NAME,
     LoginRateLimiter,
@@ -384,6 +384,44 @@ class ReleaseHubApp:
             "active": state,
         }
 
+    def _online_release_files(self, release: dict[str, Any]) -> list[dict[str, Any]]:
+        try:
+            assets = json.loads(release.get("assets_json") or "[]")
+        except (TypeError, json.JSONDecodeError):
+            assets = []
+        files: list[dict[str, Any]] = []
+        for asset in assets if isinstance(assets, list) else []:
+            if not isinstance(asset, dict):
+                continue
+            files.append({
+                "name": str(asset.get("name") or ""),
+                "size": int(asset.get("size") or 0),
+                "download_url": str(asset.get("browser_download_url") or ""),
+                "sha256": "",
+                "source": False,
+            })
+        owner = str(release.get("owner") or "").strip()
+        repo = str(release.get("repo") or "").strip()
+        tag = str(release.get("tag") or "").strip()
+        if owner and repo and tag:
+            encoded = quote(tag, safe="")
+            base = f"https://github.com/{owner}/{repo}/archive/refs/tags/{encoded}"
+            files.insert(0, {
+                "name": "source-code.zip",
+                "size": 0,
+                "download_url": f"{base}.zip",
+                "sha256": "",
+                "source": True,
+            })
+            files.insert(1, {
+                "name": "source-code.tar.gz",
+                "size": 0,
+                "download_url": f"{base}.tar.gz",
+                "sha256": "",
+                "source": True,
+            })
+        return files
+
     def serialize_release(
         self, release: dict[str, Any], *, detail: bool = False
     ) -> dict[str, Any]:
@@ -438,7 +476,25 @@ class ReleaseHubApp:
             if detail else truncate(release.get("body") or "", 400),
         }
         if detail:
-            data["assets"] = self.db.get_release_assets(int(release["id"]))
+            if archive is not None:
+                try:
+                    archive_files = list_archive(archive)
+                except (OSError, ValueError):
+                    archive_files = []
+                if not archive_files:
+                    archive_files = self.db.get_release_assets(int(release["id"]))
+                data["files_mode"] = "archive"
+                data["archive_files"] = archive_files
+                data["archive_file_count"] = len(archive_files)
+                data["online_files"] = []
+                data["assets"] = archive_files
+            else:
+                online_files = self._online_release_files(release)
+                data["files_mode"] = "online"
+                data["online_files"] = online_files
+                data["archive_files"] = []
+                data["archive_file_count"] = 0
+                data["assets"] = online_files
         return data
 
     # ---------------------------------------------------------------- dashboard
@@ -798,9 +854,9 @@ class ReleaseHubApp:
             raise ApiError(404, "版本不存在")
         if release["status"] == "downloading":
             raise ApiError(409, "该版本正在下载")
-        if not self.manager.submit_download(release_id):
+        if not self.manager.submit_download(release_id, pin=True):
             raise ApiError(409, "项目正在检查或下载，请稍后")
-        return JsonResponse({"ok": True, "queued": True}, status=202)
+        return JsonResponse({"ok": True, "queued": True, "pinned": True}, status=202)
 
     def release_download_pause(self, request: Request, release_id: int) -> JsonResponse:
         if not self.db.get_release(release_id):

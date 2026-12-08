@@ -66,3 +66,37 @@ def build_archive(
 
 def archive_mime(fmt: str) -> str:
     return "application/zip" if fmt == "zip" else "application/gzip"
+
+
+def list_archive(path: str | Path, limit: int = 500) -> list[dict]:
+    """List files stored in a saved ZIP or TAR.GZ archive."""
+    archive_path = Path(path)
+    files: list[dict] = []
+    if zipfile.is_zipfile(archive_path):
+        with zipfile.ZipFile(archive_path) as archive:
+            for info in archive.infolist():
+                if info.is_dir():
+                    continue
+                files.append({
+                    "name": info.filename,
+                    "size": int(info.file_size),
+                    "source": info.filename.startswith("source-code."),
+                })
+                if len(files) >= limit:
+                    break
+    elif tarfile.is_tarfile(archive_path):
+        with tarfile.open(archive_path, "r:*") as archive:
+            for member in archive:
+                if not member.isfile():
+                    continue
+                files.append({
+                    "name": member.name,
+                    "size": int(member.size),
+                    "source": member.name.startswith("source-code."),
+                })
+                if len(files) >= limit:
+                    break
+    else:
+        raise ValueError("无法识别归档格式")
+    return files
+

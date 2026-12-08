@@ -349,7 +349,48 @@ class ApiTest(unittest.TestCase):
             "GET", f"/api/releases/{release['id']}", cookie=self.cookie
         )
         self.assertEqual(detail["json"]["release"]["tag"], "v9.9.9")
+        self.assertEqual(detail["json"]["release"]["files_mode"], "archive")
+        self.assertEqual(detail["json"]["release"]["archive_files"][0]["name"], "tool.txt")
         self.assertEqual(detail["json"]["release"]["assets"][0]["name"], "tool.txt")
+
+        online = self.app.db.create_release(
+            project_id,
+            {
+                "github_release_id": 100,
+                "tag": "v10.0.0",
+                "name": "v10.0.0",
+                "assets_json": json.dumps([
+                    {
+                        "id": 1, "name": "tool-online.zip", "size": 42,
+                        "browser_download_url": "https://example.test/tool.zip",
+                    }
+                ]),
+                "asset_fingerprint": "fp-online",
+                "status": "available",
+            },
+        )
+        online_detail = self.request(
+            "GET", f"/api/releases/{online['id']}", cookie=self.cookie
+        )
+        online_release = online_detail["json"]["release"]
+        self.assertEqual(online_release["files_mode"], "online")
+        online_names = [item["name"] for item in online_release["online_files"]]
+        self.assertIn("tool-online.zip", online_names)
+        self.assertIn("source-code.zip", online_names)
+        self.assertIn("source-code.tar.gz", online_names)
+
+        queued = self.request(
+            "POST", f"/api/releases/{online['id']}/download", {},
+            cookie=self.cookie,
+        )
+        self.assertEqual(queued["status"], 202)
+        self.assertTrue(queued["json"]["pinned"])
+        self.assertTrue(self.app.db.get_release(int(online["id"]))["pinned"])
+        for _ in range(100):
+            if not self.app.manager.is_busy(project_id):
+                break
+            threading.Event().wait(0.02)
+        threading.Event().wait(0.5)
 
         pinned = self.request(
             "POST", f"/api/releases/{release['id']}/pin", {"pinned": True},

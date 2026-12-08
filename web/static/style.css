@@ -888,7 +888,9 @@ table.data .cell-actions { text-align: right; white-space: nowrap; }
 .release-detail-grid .kv { border-bottom: 1px dashed var(--border); padding-bottom: 9px; }
 .release-body { margin-top: 16px; padding: 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg-soft); font-size: 12px; color: var(--text-soft); line-height: 1.7; max-height: 220px; overflow: auto; white-space: pre-wrap; }
 .asset-list { display: grid; gap: 6px; margin-top: 6px; }
-.asset-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 7px 9px; border-radius: 7px; background: var(--surface-2); font-size: 11px; }
+.asset-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 7px 9px; border-radius: 7px; background: var(--surface-2); font-size: 11px; color: var(--text); text-decoration: none; }
+a.asset-item:hover { background: var(--surface-3); color: var(--accent); }
+.asset-item small { margin-left: 4px; font-size: 9px; }
 .asset-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .asset-item code { color: var(--faint); font-size: 9.5px; }
 .copy-line { display: flex; align-items: center; gap: 6px; min-width: 0; }

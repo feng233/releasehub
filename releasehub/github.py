@@ -207,7 +207,7 @@ class GitHubClient:
         destination.parent.mkdir(parents=True, exist_ok=True)
         part = destination.with_name(destination.name + ".part")
 
-        headers = self._headers("application/octet-stream")
+        headers = self._headers(str(asset.get("accept") or "application/octet-stream"))
         if (urlsplit(url).hostname or "").lower() != "api.github.com":
             headers.pop("Authorization", None)
 

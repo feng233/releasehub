@@ -17,6 +17,9 @@ __pycache__/
 .pytest_cache/
 .edge-profile*/
 .gh-config/
+.askpass.cmd
+.ssh-askpass*
+.ssh-known-hosts
 screenshot-*.png
 /preview-*.png
 /.cdp-*.js

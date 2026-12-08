@@ -280,8 +280,8 @@ async function bootstrap() {
   try {
     const status = await api('/api/auth/status', { noAuthRedirect: true });
     state.auth = status;
-    $('#login-version').textContent = `v${status.version || '1.2.1'}`;
-    $('#sidebar-version').textContent = `ReleaseHub v${status.version || '1.2.1'}`;
+    $('#login-version').textContent = `v${status.version || '1.3.0'}`;
+    $('#sidebar-version').textContent = `ReleaseHub v${status.version || '1.3.0'}`;
     const usernameInput = $('#login-username');
     if (usernameInput) usernameInput.value = status.username || 'admin';
     if (status.authenticated) {
@@ -1036,6 +1036,17 @@ function releaseRow(release, { compact = false, showProject = true, showDate = t
 async function openReleaseDetail(releaseId) {
   try {
     const { release } = await api(`/api/releases/${encodeURIComponent(releaseId)}`);
+    const archiveMode = release.files_mode === 'archive';
+    const files = archiveMode ? (release.archive_files || []) : (release.online_files || []);
+    const fileItems = files.map((asset) => {
+      const size = asset.size ? fmtBytes(asset.size) : '—';
+      const meta = archiveMode ? `${size}${asset.sha256 ? ` · ${escapeHtml(String(asset.sha256).slice(0, 12))}` : ''}` : size;
+      const label = `${icon(asset.source ? 'github' : 'package', 'icon-sm')} ${escapeHtml(asset.name)}${asset.source ? ' <small class="muted">源码</small>' : ''}`;
+      const content = `<span>${label}</span><code>${meta}</code>`;
+      return asset.download_url
+        ? `<a class="asset-item" href="${escapeHtml(asset.download_url)}" target="_blank" rel="noopener noreferrer">${content}</a>`
+        : `<div class="asset-item">${content}</div>`;
+    }).join('');
     openModal({
       eyebrow: 'RELEASE DETAIL',
       title: release.tag,
@@ -1060,14 +1071,16 @@ async function openReleaseDetail(releaseId) {
           ${release.body ? `<div class="release-body">${escapeHtml(release.body)}</div>` : ''}
         </div>
         <div class="modal-section">
-          <div class="field-label">归档内文件 <small>${release.assets?.length || 0} 个</small></div>
+          <div class="field-label">${archiveMode ? '归档内文件' : '在线文件'} <small>${files.length} 个</small></div>
+          ${archiveMode ? '' : '<p class="muted" style="font-size:11px;line-height:1.6;margin:0 0 8px">该版本尚未下载，以下为 GitHub Release 在线文件；下载归档时会自动包含源码。</p>'}
           <div class="asset-list">
-            ${(release.assets || []).map((asset) => `<div class="asset-item"><span>${icon('package', 'icon-sm')} ${escapeHtml(asset.name)}</span><code>${fmtBytes(asset.size)} · ${escapeHtml((asset.sha256 || '').slice(0, 12))}</code></div>`).join('') || '<p class="muted" style="font-size:11.5px">暂无附件记录</p>'}
+            ${fileItems || `<p class="muted" style="font-size:11.5px">${archiveMode ? '归档内暂无文件记录' : 'GitHub Release 暂无附件'}</p>`}
           </div>
         </div>`,
       footer: `
         <div class="actions">
           ${release.archive_available ? `<a class="btn btn-success btn-sm" href="${escapeHtml(release.download_url)}">${icon('download')}下载归档</a>` : ''}
+          ${!release.archive_available && ['available', 'ignored', 'failed', 'cancelled'].includes(release.status) ? `<button class="btn btn-primary btn-sm" data-action="download-release" data-id="${release.id}">${icon('download')}下载此版本（含源码）</button>` : ''}
           ${release.html_url ? `<a class="btn btn-ghost btn-sm" href="${escapeHtml(release.html_url)}" target="_blank" rel="noopener noreferrer">${icon('github')}在 GitHub 查看</a>` : ''}
         </div>
         <div class="modal-foot-right"><button type="button" class="btn btn-ghost" data-action="close-modal">关闭</button></div>`,
@@ -1080,7 +1093,7 @@ async function openReleaseDetail(releaseId) {
 async function downloadRelease(id) {
   try {
     await api(`/api/releases/${encodeURIComponent(id)}/download`, { method: 'POST', body: {} });
-    toast('下载任务已加入队列', 'success');
+    toast('下载任务已加入队列，版本已自动固定', 'success');
     setTimeout(() => refreshCurrentView(true), 700);
   } catch (error) {
     toast(error.message, 'error');
@@ -1549,7 +1562,7 @@ function renderSettingsPage() {
             <div class="kv"><span>剩余空间</span><strong>${fmtBytes(disk.free)}</strong></div>
             <div class="kv"><span>项目 / 版本</span><strong>${stats.projects || 0} / ${stats.versions || 0}</strong></div>
             <div class="kv"><span>数据目录</span><strong class="mono">${escapeHtml(system?.system?.data_dir || '—')}</strong></div>
-            <div class="kv"><span>版本</span><strong>v${escapeHtml(system?.system?.version || '1.2.1')}</strong></div>
+            <div class="kv"><span>版本</span><strong>v${escapeHtml(system?.system?.version || '1.3.0')}</strong></div>
             <div class="kv"><span>运行环境</span><strong>Python ${escapeHtml(system?.system?.python || '—')}</strong></div>
             <div class="kv"><span>运行时长</span><strong>${fmtDuration(system?.system?.uptime || 0)}</strong></div>
             <div class="kv"><span>GitHub API</span><strong>${rate.remaining != null ? `剩余 ${rate.remaining} / ${rate.limit}` : '等待请求'}</strong></div>

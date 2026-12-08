@@ -3,7 +3,7 @@ services:
     build:
       context: .
       args:
-        APP_VERSION: "1.2.1"
+        APP_VERSION: "1.3.0"
     image: releasehub:latest
     container_name: releasehub
     restart: unless-stopped

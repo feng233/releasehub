@@ -21,6 +21,16 @@ ReleaseHub 定时检查你关注的 GitHub 仓库，发现新 Release 后自动�
 >
 > 换一台设备部署或升级现有实例？请见详细的 [DEPLOY.md](DEPLOY.md)（打包、上传、Docker 安装、端口、防火墙、备份、升级与排障）。
 
+### v1.3.0 更新
+
+- 下载 Release 时自动附带 **GitHub 源码归档**（ZIP 模板保存 `source-code.zip`，TAR.GZ 模板保存 `source-code.tar.gz`）。
+- **手动下载的版本自动固定**，不受“保留最近 N 个版本”的自动清理影响。
+- 版本详情区分文件状态：
+  - 已下载：展示归档内真实文件清单；
+  - 未下载：展示 GitHub Release 在线文件和源码归档入口。
+- 更新静态资源版本，避免旧页面缓存导致暂停/取消按钮看似无效；暂停、继续、取消已在真实部署中点击验证。
+- 版本号升级为 `1.3.0`。
+
 ### v1.2.1 更新
 
 - 版本库“全部项目”恢复 **双列对齐布局**，同一行卡片等高。
@@ -38,14 +48,16 @@ ReleaseHub 定时检查你关注的 GitHub 仓库，发现新 Release 后自动�
 - 概览页“全部项目 / 打开版本库 / 日志”改为右箭头图标，避免误导为下拉菜单。
 - 左侧项目栏和全局导航栏固定；旧数据库自动迁移下载速度字段。
 
-[概览截图](docs/preview-dashboard.png) · [登录页截图](docs/preview-login.png) · [移动端截图](docs/preview-mobile.png) · [单项长列表截图](docs/preview-single.png)
+[概览截图](docs/preview-dashboard.png) · [登录页截图](docs/preview-login.png) · [移动端截图](docs/preview-mobile.png) · [单项长列表截图](docs/preview-single.png) · [已下载详情](docs/preview-detail-archive.png) · [未下载详情](docs/preview-detail-online.png)
 
 ---
 
 ## 功能
 
 - **实时监控**：定时检查 GitHub Releases，支持手动立即检查、暂停/恢复。
-- **自动下载与压缩**：下载 Release 附件后打包为 `ZIP` 或 `TAR.GZ`，默认原子写入，失败不会覆盖旧归档。
+- **自动下载与压缩**：下载 Release 附件和 GitHub 源码归档后打包为 `ZIP` 或 `TAR.GZ`，默认原子写入，失败不会覆盖旧归档。
+- **手动下载固定**：通过页面手动下载的版本会自动固定，不受保留版本数自动清理。
+- **版本详情**：已下载版本展示归档内真实文件；未下载版本展示在线附件和源码归档入口。
 - **实时下载状态**：显示百分比、实时速度、已下载量、剩余时间；页面自动轮询，无需刷新。
 - **版本库分区**：按项目双列排列；每项默认显示 4 个版本，单项筛选时加长列表并可完整查看最近 10 个；左侧项目栏固定。
 - **下载控制**：支持暂停、继续、取消当前下载；更新旧版本时取消会保留原归档。
@@ -297,7 +309,7 @@ GitHub 允许在 Release 发布后追加或替换附件。ReleaseHub 会为每�
 | `SCHEDULER_ENABLED` | `1` | 设为 `0` 可只提供网页/API，不自动检查 |
 | `PUID` / `PGID` | `1000` | 运行用户 UID/GID，入口脚本会调整 `/data` 所有者 |
 | `FORCE_CHOWN` | `0` | 设为 `1` 强制递归修正 `/data` 权限 |
-| `APP_VERSION` | `1.2.1` | 镜像/页面显示的版本号 |
+| `APP_VERSION` | `1.3.0` | 镜像/页面显示的版本号 |
 | `LOG_LEVEL` | `INFO` | `DEBUG` 可查看请求日志 |
 
 ### 忘记密码
@@ -400,7 +412,7 @@ sh scripts/build-multiarch.sh --push
 或指定镜像名：
 
 ```bash
-IMAGE=ghcr.io/me/releasehub:1.2.1 sh scripts/build-multiarch.sh --push
+IMAGE=ghcr.io/me/releasehub:1.3.0 sh scripts/build-multiarch.sh --push
 ```
 
 `--push` 是必要的：Docker 不能把多架构结果同时 `--load` 到本地。只在本机使用时直接 `docker build` 即可。
@@ -559,7 +571,7 @@ PY
 
 ```bash
 curl http://127.0.0.1:8080/healthz
-# {"status":"ok","version":"1.2.1","time":"..."}
+# {"status":"ok","version":"1.3.0","time":"..."}
 ```
 
 ### 数据会占用多少空间？

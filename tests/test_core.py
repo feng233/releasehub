@@ -129,10 +129,16 @@ class FakeGitHub:
         }
 
     def download_asset(self, asset, destination, progress=None):
-        content = self.__class__.contents[int(asset["id"])]
+        content = self.content_for(asset)
         destination.write_bytes(content)
         if progress:
             progress(len(content))
+
+    @classmethod
+    def content_for(cls, asset):
+        if asset.get("source"):
+            return f"source-code:{asset.get('name')}".encode("utf-8")
+        return cls.contents[int(asset["id"])]
 
     @classmethod
     def set_releases(cls, releases, contents):
@@ -202,8 +208,9 @@ class ManagerTest(unittest.TestCase):
         archive = self.data / by_tag["v2.0.0"]["archive_path"]
         self.assertTrue(archive.exists())
         with zipfile.ZipFile(archive) as handle:
-            self.assertEqual(handle.namelist(), ["tool.zip"])
+            self.assertEqual(handle.namelist(), ["source-code.zip", "tool.zip"])
             self.assertEqual(handle.read("tool.zip"), b"v2!!!")
+            self.assertTrue(handle.read("source-code.zip").startswith(b"source-code:"))
         project = self.db.get_project(int(self.project["id"]))
         self.assertEqual(project["current_release_id"], by_tag["v2.0.0"]["id"])
         self.assertEqual(project["last_error"], "")
@@ -240,7 +247,7 @@ class ManagerTest(unittest.TestCase):
     def test_pause_and_cancel_during_real_download(self):
         class SlowDownload(FakeGitHub):
             def download_asset(self, asset, destination, progress=None):
-                content = self.__class__.contents[int(asset["id"])]
+                content = self.content_for(asset)
                 destination.parent.mkdir(parents=True, exist_ok=True)
                 with open(destination, "wb") as handle:
                     for offset in range(0, len(content), 64):
@@ -315,7 +322,7 @@ class ManagerTest(unittest.TestCase):
     def test_download_speed_is_reported(self):
         class SlowFake(FakeGitHub):
             def download_asset(self, asset, destination, progress=None):
-                content = self.__class__.contents[int(asset["id"])]
+                content = self.content_for(asset)
                 destination.parent.mkdir(parents=True, exist_ok=True)
                 with open(destination, "wb") as handle:
                     for offset in range(0, len(content), 256):

@@ -38,12 +38,12 @@ rsync -av --exclude 'data' --exclude '.git' --exclude '.test-tmp' \
 或者把项目打包上传后在目标机解压：
 
 ```bash
-tar czf releasehub-1.2.1.tar.gz \
+tar czf releasehub-1.3.0.tar.gz \
   --exclude data --exclude .git --exclude .test-tmp .
-scp releasehub-1.2.1.tar.gz user@192.168.1.100:/tmp/
+scp releasehub-1.3.0.tar.gz user@192.168.1.100:/tmp/
 ssh user@192.168.1.100
 sudo mkdir -p /opt/releasehub
-sudo tar xzf /tmp/releasehub-1.2.1.tar.gz -C /opt/releasehub
+sudo tar xzf /tmp/releasehub-1.3.0.tar.gz -C /opt/releasehub
 ```
 
 后续命令都在目标机执行：
@@ -102,7 +102,7 @@ http://192.168.1.100:8899
 
 ```bash
 curl -s http://127.0.0.1:8899/healthz
-# {"status":"ok","version":"1.2.1","time":"..."}
+# {"status":"ok","version":"1.3.0","time":"..."}
 ```
 
 ### 2.5 防火墙
@@ -174,7 +174,7 @@ docker compose logs -f releasehub
 curl -s http://127.0.0.1:8899/healthz
 ```
 
-应显示 `"version":"1.2.1"`。浏览器强制刷新一次（`Ctrl+F5`）以加载新版静态资源；服务端已经设置 `Cache-Control: no-cache`。
+应显示 `"version":"1.3.0"`。浏览器强制刷新一次（`Ctrl+F5`）以加载新版静态资源；服务端已经设置 `Cache-Control: no-cache`。
 
 检查：
 
@@ -182,6 +182,8 @@ curl -s http://127.0.0.1:8899/healthz
 - **版本库**：左侧项目栏固定，右侧双列项目卡片且同行等高；每项默认可见 4 个版本，单项筛选时列表加长并完整显示最近 10 个。
 - **版本行**：状态、下载/获取、版本详情按钮在同一行；下载中只在上方进度条显示速度、百分比、剩余时间，版本行仅保留状态标签。
 - **下载控制**：进行中的下载可暂停、继续、取消。
+- **源码归档**：下载完成后归档内应包含 `source-code.zip` 或 `source-code.tar.gz`。
+- **版本详情**：已下载显示归档内文件；未下载显示在线文件和源码入口；手动下载后版本应自动固定。
 
 ### 3.5 回滚
 
@@ -253,7 +255,7 @@ ghcr.io/<你的GitHub用户名>/<仓库名>:latest
 
 ```bash
 echo "$GHCR_TOKEN" | docker login ghcr.io -u <用户名> --password-stdin
-docker pull ghcr.io/<用户名>/<仓库名>:1.2.1
+docker pull ghcr.io/<用户名>/<仓库名>:1.3.0
 ```
 
 把 `docker-compose.yml` 改为：
@@ -261,7 +263,7 @@ docker pull ghcr.io/<用户名>/<仓库名>:1.2.1
 ```yaml
 services:
   releasehub:
-    image: ghcr.io/<用户名>/<仓库名>:1.2.1
+    image: ghcr.io/<用户名>/<仓库名>:1.3.0
     # 删除或注释 build: 段
 ```
 
@@ -376,7 +378,7 @@ docker compose exec releasehub python -c "import releasehub.version as v; print(
 
 ## 8. 验收清单
 
-- [ ] `curl /healthz` 返回 200，版本为 `1.2.1`
+- [ ] `curl /healthz` 返回 200，版本为 `1.3.0`
 - [ ] 登录成功，用户名默认 `admin`，输入框与按钮间距正常
 - [ ] 设置页可修改管理员用户名
 - [ ] 左侧导航在滚动时保持固定
@@ -386,6 +388,8 @@ docker compose exec releasehub python -c "import releasehub.version as v; print(
 - [ ] 版本行状态、下载/详情按钮单行显示
 - [ ] 版本库左侧项目栏保持固定
 - [ ] 下载时显示速度、百分比、剩余时间，并可暂停/继续/取消
+- [ ] 已下载归档内包含源码文件；手动下载的版本自动固定
+- [ ] 未下载版本的详情展示在线文件，已下载版本展示归档文件
 - [ ] 概览页“全部项目 / 打开版本库 / 日志”为右箭头图标
 - [ ] 手机宽度下无横向溢出
 - [ ] `docker compose restart` 后数据仍在
