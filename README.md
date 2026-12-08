@@ -443,7 +443,7 @@ SCHEDULER_ENABLED=0 DATA_DIR=./data AUTH_DISABLED=1 python -m releasehub
 python -m unittest discover -s tests -v
 ```
 
-测试覆盖仓库解析、文件名安全、附件过滤、代理 URL 解析、ZIP/TAR.GZ 归档、首次同步、资源更新、版本保留/固定/回滚、实时速度字段、下载暂停/取消、数据库迁移、管理员用户名、鉴权、CSRF、设置掩码和归档下载。
+测试覆盖仓库解析、文件名安全、附件过滤、代理 URL 解析、ZIP/TAR.GZ 归档、源码归档、首次同步、资源更新、版本保留/固定/回滚、手动下载固定、详情文件模式、实时速度字段、下载暂停/取消、数据库迁移、管理员用户名、鉴权、CSRF、设置掩码和归档下载。
 
 ---
 
