@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 FROM python:3.11-slim-bookworm
 
-ARG APP_VERSION=1.3.1
+ARG APP_VERSION=1.3.2
 
 LABEL org.opencontainers.image.title="ReleaseHub" \
       org.opencontainers.image.description="GitHub Release monitor with a web UI, auto download, archives and version history" \

@@ -218,6 +218,44 @@ class ManagerTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.manager.delete_release(int(by_tag["v2.0.0"]["id"]))
 
+    def test_only_latest_new_release_is_auto_downloaded(self):
+        """一次检查发现多个新版本时，只自动下载最新的那一个。"""
+        FakeGitHub.set_releases(
+            [fake_release(1, "v1", "2026-01-01T00:00:00Z", 11, "v1.zip", 3)],
+            {11: b"111"},
+        )
+        self.manager.check_project(int(self.project["id"]), manual=True)
+
+        # 项目已初始化后，一次性多出 5 个新版本
+        FakeGitHub.set_releases(
+            [
+                fake_release(6, "v6", "2026-06-01T00:00:00Z", 66, "v6.zip", 3),
+                fake_release(5, "v5", "2026-05-01T00:00:00Z", 55, "v5.zip", 3),
+                fake_release(4, "v4", "2026-04-01T00:00:00Z", 44, "v4.zip", 3),
+                fake_release(3, "v3", "2026-03-01T00:00:00Z", 33, "v3.zip", 3),
+                fake_release(2, "v2", "2026-02-01T00:00:00Z", 22, "v2.zip", 3),
+                fake_release(1, "v1", "2026-01-01T00:00:00Z", 11, "v1.zip", 3),
+            ],
+            {66: b"666", 55: b"555", 44: b"444", 33: b"333", 22: b"222", 11: b"111"},
+        )
+        self.manager.check_project(int(self.project["id"]), manual=True)
+
+        by_tag = {
+            r["tag"]: r
+            for r in self.db.list_releases(project_id=int(self.project["id"]), limit=20)
+        }
+        self.assertEqual(by_tag["v6"]["status"], "done")
+        for tag in ("v2", "v3", "v4", "v5"):
+            self.assertEqual(by_tag[tag]["status"], "ignored", tag)
+        # 再次检查不应把历史 ignored 版本重新下载
+        self.manager.check_project(int(self.project["id"]), manual=True)
+        by_tag = {
+            r["tag"]: r
+            for r in self.db.list_releases(project_id=int(self.project["id"]), limit=20)
+        }
+        for tag in ("v2", "v3", "v4", "v5"):
+            self.assertEqual(by_tag[tag]["status"], "ignored", tag)
+
     def test_manual_failed_download_is_unpinned(self):
         FakeGitHub.set_releases([], {})
         assets = fake_release(
@@ -295,10 +333,17 @@ class ManagerTest(unittest.TestCase):
             {33: b"333", 22: b"222", 11: b"111"},
         )
         self.manager.check_project(int(self.project["id"]), manual=True)
-        tags = {r["tag"] for r in self.db.list_releases(project_id=int(self.project["id"]))}
-        self.assertIn("v3", tags)
-        self.assertIn("v1", tags)  # pinned survives
-        self.assertNotIn("v2", tags)  # retention removes the middle version
+        releases = self.db.list_releases(project_id=int(self.project["id"]))
+        by_tag = {r["tag"]: r for r in releases}
+        self.assertIn("v3", by_tag)
+        self.assertIn("v1", by_tag)  # pinned survives
+        # 一次检查只自动下载最新的 v3；v2 作为历史版本保留但不下载。
+        self.assertEqual(by_tag["v3"]["status"], "done")
+        self.assertEqual(by_tag["v2"]["status"], "ignored")
+        done_tags = {
+            r["tag"] for r in releases if r["status"] in ("done", "empty")
+        }
+        self.assertEqual(done_tags, {"v1", "v3"})  # retention 仅保留 v3 + 固定的 v1
         done = [r for r in self.db.list_releases(project_id=int(self.project["id"])) if r["tag"] == "v1"][0]
         self.manager.activate_release(int(done["id"]))
         project = self.db.get_project(int(self.project["id"]))

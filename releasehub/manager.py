@@ -404,11 +404,13 @@ class ReleaseManager:
                 )
                 return
 
-            initial = not bool(project.get("initialized"))
             latest_id = eligible[0].get("id")
             new_count = 0
             updated_count = 0
             auto_download = bool(project.get("auto_download"))
+            # 本次检查中需要自动下载的版本 id。只有本次新发现的最新版本，
+            # 以及资源文件发生变化的已下载版本，才会加入。
+            download_queue: list[int] = []
 
             for release in eligible:
                 try:
@@ -423,8 +425,14 @@ class ReleaseManager:
                 fingerprint = self._asset_fingerprint(assets)
                 existing = self.db.find_release(project_id, int(release["id"]))
                 if existing is None:
-                    status = "available" if (not initial or release.get("id") == latest_id) else "ignored"
-                    self.db.create_release(
+                    # 只把“当前最新版本”标记为待自动下载；其余新发现的历史版本
+                    # 直接标记为 ignored，避免一次检查触发大量历史版本下载。
+                    status = (
+                        "available"
+                        if release.get("id") == latest_id
+                        else "ignored"
+                    )
+                    created = self.db.create_release(
                         project_id,
                         {
                             "github_release_id": release["id"],
@@ -442,6 +450,8 @@ class ReleaseManager:
                             if status == "available" else "历史版本，未自动下载",
                         },
                     )
+                    if status == "available" and auto_download:
+                        download_queue.append(int(created["id"]))
                     new_count += 1
                 else:
                     changed = bool(
@@ -468,6 +478,7 @@ class ReleaseManager:
                                 progress=0,
                                 progress_text="检测到资源文件更新，等待重新下载",
                             )
+                            download_queue.append(int(existing["id"]))
                         self.db.log(
                             "warning",
                             f"{release['tag_name']} 的资源文件发生变化"
@@ -485,35 +496,38 @@ class ReleaseManager:
                 },
             )
 
+            if auto_download and not download_queue:
+                # 本次没有新发现或更新的版本：如果“最新版本”本身还处于待下载
+                # 状态，就补偿下载它，保证最新版最终会被下载。每轮最多 1 个，
+                # 不会批量拉取历史版本。
+                latest = self.db.find_release(project_id, int(latest_id))
+                if latest and latest.get("status") == "available":
+                    download_queue.append(int(latest["id"]))
+
             target_count = 0
-            if auto_download:
-                targets = self.db.list_releases(
-                    project_id=project_id, statuses=["available"], limit=100
-                )
-                targets.sort(
-                    key=lambda item: item.get("published_at")
-                    or item.get("discovered_at") or ""
-                )
-                for release in targets:
-                    target_count += 1
-                    try:
-                        self._download_release(
-                            project_id, int(release["id"]), client, settings
-                        )
-                    except DownloadCancelled:
-                        self.db.log(
-                            "info", f"{release['tag']} 下载已取消",
-                            project_id=project_id, project_name=name,
-                        )
-                    except Exception as exc:
-                        LOGGER.warning(
-                            "Download failed for release %s: %s", release["id"], exc
-                        )
-                        self.db.log(
-                            "error",
-                            f"下载 {release['tag']} 失败：{exc}",
-                            project_id=project_id, project_name=name,
-                        )
+            # 只下载本次检查产生的任务，不再扫描历史遗留的 available 记录，
+            # 避免积压的旧版本在后续检查中被逐个自动下载。
+            for release_id in download_queue:
+                target_count += 1
+                release = self.db.get_release(release_id)
+                if not release:
+                    continue
+                try:
+                    self._download_release(project_id, release_id, client, settings)
+                except DownloadCancelled:
+                    self.db.log(
+                        "info", f"{release['tag']} 下载已取消",
+                        project_id=project_id, project_name=name,
+                    )
+                except Exception as exc:
+                    LOGGER.warning(
+                        "Download failed for release %s: %s", release["id"], exc
+                    )
+                    self.db.log(
+                        "error",
+                        f"下载 {release['tag']} 失败：{exc}",
+                        project_id=project_id, project_name=name,
+                    )
 
             try:
                 self.prune(project_id)

@@ -2,7 +2,7 @@
 # Build a multi-architecture ReleaseHub image.
 #
 #   ./scripts/build-multiarch.sh --push                # push to registry
-#   IMAGE=ghcr.io/me/releasehub:1.3.1 ./scripts/build-multiarch.sh --push
+#   IMAGE=ghcr.io/me/releasehub:1.3.2 ./scripts/build-multiarch.sh --push
 #
 # A multi-platform result cannot be loaded into the local Docker daemon; pass
 # `--push`, or build for the current architecture with:
@@ -19,7 +19,7 @@ case " $* " in
 esac
 
 IMAGE="${IMAGE:-releasehub:latest}"
-APP_VERSION="${APP_VERSION:-1.3.1}"
+APP_VERSION="${APP_VERSION:-1.3.2}"
 
 docker buildx build \
   --platform linux/amd64,linux/arm64,linux/arm/v7 \

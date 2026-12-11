@@ -280,8 +280,8 @@ async function bootstrap() {
   try {
     const status = await api('/api/auth/status', { noAuthRedirect: true });
     state.auth = status;
-    $('#login-version').textContent = `v${status.version || '1.3.1'}`;
-    $('#sidebar-version').textContent = `ReleaseHub v${status.version || '1.3.1'}`;
+    $('#login-version').textContent = `v${status.version || '1.3.2'}`;
+    $('#sidebar-version').textContent = `ReleaseHub v${status.version || '1.3.2'}`;
     const usernameInput = $('#login-username');
     if (usernameInput) usernameInput.value = status.username || 'admin';
     if (status.authenticated) {
@@ -1567,7 +1567,7 @@ function renderSettingsPage() {
             <div class="kv"><span>剩余空间</span><strong>${fmtBytes(disk.free)}</strong></div>
             <div class="kv"><span>项目 / 版本</span><strong>${stats.projects || 0} / ${stats.versions || 0}</strong></div>
             <div class="kv"><span>数据目录</span><strong class="mono">${escapeHtml(system?.system?.data_dir || '—')}</strong></div>
-            <div class="kv"><span>版本</span><strong>v${escapeHtml(system?.system?.version || '1.3.1')}</strong></div>
+            <div class="kv"><span>版本</span><strong>v${escapeHtml(system?.system?.version || '1.3.2')}</strong></div>
             <div class="kv"><span>运行环境</span><strong>Python ${escapeHtml(system?.system?.python || '—')}</strong></div>
             <div class="kv"><span>运行时长</span><strong>${fmtDuration(system?.system?.uptime || 0)}</strong></div>
             <div class="kv"><span>GitHub API</span><strong>${rate.remaining != null ? `剩余 ${rate.remaining} / ${rate.limit}` : '等待请求'}</strong></div>
