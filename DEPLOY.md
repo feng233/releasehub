@@ -38,12 +38,12 @@ rsync -av --exclude 'data' --exclude '.git' --exclude '.test-tmp' \
 或者把项目打包上传后在目标机解压：
 
 ```bash
-tar czf releasehub-1.3.0.tar.gz \
+tar czf releasehub-1.3.1.tar.gz \
   --exclude data --exclude .git --exclude .test-tmp .
-scp releasehub-1.3.0.tar.gz user@192.168.1.100:/tmp/
+scp releasehub-1.3.1.tar.gz user@192.168.1.100:/tmp/
 ssh user@192.168.1.100
 sudo mkdir -p /opt/releasehub
-sudo tar xzf /tmp/releasehub-1.3.0.tar.gz -C /opt/releasehub
+sudo tar xzf /tmp/releasehub-1.3.1.tar.gz -C /opt/releasehub
 ```
 
 后续命令都在目标机执行：
@@ -102,7 +102,7 @@ http://192.168.1.100:8899
 
 ```bash
 curl -s http://127.0.0.1:8899/healthz
-# {"status":"ok","version":"1.3.0","time":"..."}
+# {"status":"ok","version":"1.3.1","time":"..."}
 ```
 
 ### 2.5 防火墙
@@ -174,7 +174,7 @@ docker compose logs -f releasehub
 curl -s http://127.0.0.1:8899/healthz
 ```
 
-应显示 `"version":"1.3.0"`。浏览器强制刷新一次（`Ctrl+F5`）以加载新版静态资源；服务端已经设置 `Cache-Control: no-cache`。
+应显示 `"version":"1.3.1"`。浏览器强制刷新一次（`Ctrl+F5`）以加载新版静态资源；服务端已经设置 `Cache-Control: no-cache`。
 
 检查：
 
@@ -255,7 +255,7 @@ ghcr.io/<你的GitHub用户名>/<仓库名>:latest
 
 ```bash
 echo "$GHCR_TOKEN" | docker login ghcr.io -u <用户名> --password-stdin
-docker pull ghcr.io/<用户名>/<仓库名>:1.3.0
+docker pull ghcr.io/<用户名>/<仓库名>:1.3.1
 ```
 
 把 `docker-compose.yml` 改为：
@@ -263,7 +263,7 @@ docker pull ghcr.io/<用户名>/<仓库名>:1.3.0
 ```yaml
 services:
   releasehub:
-    image: ghcr.io/<用户名>/<仓库名>:1.3.0
+    image: ghcr.io/<用户名>/<仓库名>:1.3.1
     # 删除或注释 build: 段
 ```
 
@@ -378,7 +378,7 @@ docker compose exec releasehub python -c "import releasehub.version as v; print(
 
 ## 8. 验收清单
 
-- [ ] `curl /healthz` 返回 200，版本为 `1.3.0`
+- [ ] `curl /healthz` 返回 200，版本为 `1.3.1`
 - [ ] 登录成功，用户名默认 `admin`，输入框与按钮间距正常
 - [ ] 设置页可修改管理员用户名
 - [ ] 左侧导航在滚动时保持固定

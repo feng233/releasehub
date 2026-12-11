@@ -404,6 +404,29 @@ class ApiTest(unittest.TestCase):
         )
         self.assertEqual(blocked_delete["status"], 400)
 
+        failed = self.app.db.create_release(
+            project_id,
+            {
+                "github_release_id": 101,
+                "tag": "v10.0.1",
+                "name": "v10.0.1",
+                "assets_json": "[]",
+                "status": "failed",
+                "pinned": 1,
+                "error": "download failed",
+            },
+        )
+        unpinned_failed = self.request(
+            "POST", f"/api/releases/{failed['id']}/pin", {"pinned": False},
+            cookie=self.cookie,
+        )
+        self.assertEqual(unpinned_failed["status"], 200)
+        self.assertFalse(unpinned_failed["json"]["release"]["pinned"])
+        deleted_failed = self.request(
+            "DELETE", f"/api/releases/{failed['id']}", cookie=self.cookie
+        )
+        self.assertEqual(deleted_failed["status"], 200)
+
 
 if __name__ == "__main__":
     unittest.main()

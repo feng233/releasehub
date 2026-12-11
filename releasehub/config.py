@@ -29,7 +29,7 @@ class Config:
     auth_disabled: bool = False
     cookie_secure: bool = False
     scheduler_enabled: bool = True
-    app_version: str = "1.3.0"
+    app_version: str = "1.3.1"
     log_level: str = "INFO"
     extra: dict = field(default_factory=dict)
 
@@ -55,6 +55,6 @@ class Config:
             auth_disabled=_env_bool("AUTH_DISABLED", False),
             cookie_secure=_env_bool("COOKIE_SECURE", False),
             scheduler_enabled=_env_bool("SCHEDULER_ENABLED", True),
-            app_version=os.environ.get("APP_VERSION", "1.3.0"),
+            app_version=os.environ.get("APP_VERSION", "1.3.1"),
             log_level=os.environ.get("LOG_LEVEL", "INFO").upper(),
         )

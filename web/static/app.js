@@ -280,8 +280,8 @@ async function bootstrap() {
   try {
     const status = await api('/api/auth/status', { noAuthRedirect: true });
     state.auth = status;
-    $('#login-version').textContent = `v${status.version || '1.3.0'}`;
-    $('#sidebar-version').textContent = `ReleaseHub v${status.version || '1.3.0'}`;
+    $('#login-version').textContent = `v${status.version || '1.3.1'}`;
+    $('#sidebar-version').textContent = `ReleaseHub v${status.version || '1.3.1'}`;
     const usernameInput = $('#login-username');
     if (usernameInput) usernameInput.value = status.username || 'admin';
     if (status.authenticated) {
@@ -1008,7 +1008,7 @@ function releaseRow(release, { compact = false, showProject = true, showDate = t
   if (release.has_update) {
     primary = `<button class="btn btn-sm btn-warning" data-action="download-release" data-id="${release.id}" title="资源文件有更新，重新下载">${icon('refresh')}${compact ? '' : '更新'}</button>`;
   }
-  const pinButton = status === 'done' || status === 'empty'
+  const pinButton = status !== 'downloading'
     ? `<button class="icon-btn ${release.pinned ? 'active' : ''}" data-action="pin-release" data-id="${release.id}" title="${release.pinned ? '取消固定' : '固定版本'}" aria-label="${release.pinned ? '取消固定' : '固定版本'}" style="${release.pinned ? 'color:var(--warning)' : ''}">${icon('pin')}</button>`
     : '';
   const activateButton = release.can_activate
@@ -1081,6 +1081,8 @@ async function openReleaseDetail(releaseId) {
         <div class="actions">
           ${release.archive_available ? `<a class="btn btn-success btn-sm" href="${escapeHtml(release.download_url)}">${icon('download')}下载归档</a>` : ''}
           ${!release.archive_available && ['available', 'ignored', 'failed', 'cancelled'].includes(release.status) ? `<button class="btn btn-primary btn-sm" data-action="download-release" data-id="${release.id}">${icon('download')}下载此版本（含源码）</button>` : ''}
+          ${release.status !== 'downloading' ? `<button class="btn btn-ghost btn-sm" data-action="pin-release" data-id="${release.id}">${icon('pin')}${release.pinned ? '取消固定' : '固定版本'}</button>` : ''}
+          ${release.can_delete ? `<button class="btn btn-ghost btn-sm" data-action="delete-release" data-id="${release.id}" ${release.pinned ? 'disabled title="请先取消固定"' : 'title="删除版本"'}>${icon('trash')}删除</button>` : ''}
           ${release.html_url ? `<a class="btn btn-ghost btn-sm" href="${escapeHtml(release.html_url)}" target="_blank" rel="noopener noreferrer">${icon('github')}在 GitHub 查看</a>` : ''}
         </div>
         <div class="modal-foot-right"><button type="button" class="btn btn-ghost" data-action="close-modal">关闭</button></div>`,
@@ -1139,10 +1141,12 @@ async function cancelDownload(id) {
 
 async function pinRelease(id) {
   try {
+    const modalOpen = Boolean($('#modal-root')?.querySelector('.modal'));
     const { release } = await api(`/api/releases/${encodeURIComponent(id)}`);
     await api(`/api/releases/${encodeURIComponent(id)}/pin`, { method: 'POST', body: { pinned: !release.pinned } });
     toast(release.pinned ? '已取消固定' : '版本已固定，不会被自动清理', 'success');
-    refreshCurrentView(true);
+    if (modalOpen) await openReleaseDetail(id);
+    else refreshCurrentView(true);
   } catch (error) {
     toast(error.message, 'error');
   }
@@ -1385,6 +1389,7 @@ function versionItem(release) {
     <div class="version-item-side">
       <span class="badge badge-${statusMeta[1]}" data-release-status="${release.id}"><span class="badge-dot"></span>${escapeHtml(statusMeta[0])}</span>
       ${action}
+      ${status !== 'downloading' ? `<button class="icon-btn ${release.pinned ? 'active' : ''}" data-action="pin-release" data-id="${release.id}" title="${release.pinned ? '取消固定' : '固定版本'}" aria-label="${release.pinned ? '取消固定' : '固定版本'}" style="${release.pinned ? 'color:var(--warning)' : ''}">${icon('pin')}</button>` : ''}
       <button class="icon-btn" data-action="release-detail" data-id="${release.id}" title="版本详情" aria-label="版本详情">${icon('info')}</button>
     </div>
   </article>`;
@@ -1562,7 +1567,7 @@ function renderSettingsPage() {
             <div class="kv"><span>剩余空间</span><strong>${fmtBytes(disk.free)}</strong></div>
             <div class="kv"><span>项目 / 版本</span><strong>${stats.projects || 0} / ${stats.versions || 0}</strong></div>
             <div class="kv"><span>数据目录</span><strong class="mono">${escapeHtml(system?.system?.data_dir || '—')}</strong></div>
-            <div class="kv"><span>版本</span><strong>v${escapeHtml(system?.system?.version || '1.3.0')}</strong></div>
+            <div class="kv"><span>版本</span><strong>v${escapeHtml(system?.system?.version || '1.3.1')}</strong></div>
             <div class="kv"><span>运行环境</span><strong>Python ${escapeHtml(system?.system?.python || '—')}</strong></div>
             <div class="kv"><span>运行时长</span><strong>${fmtDuration(system?.system?.uptime || 0)}</strong></div>
             <div class="kv"><span>GitHub API</span><strong>${rate.remaining != null ? `剩余 ${rate.remaining} / ${rate.limit}` : '等待请求'}</strong></div>

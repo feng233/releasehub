@@ -21,6 +21,14 @@ ReleaseHub 定时检查你关注的 GitHub 仓库，发现新 Release 后自动�
 >
 > 换一台设备部署或升级现有实例？请见详细的 [DEPLOY.md](DEPLOY.md)（打包、上传、Docker 安装、端口、防火墙、备份、升级与排障）。
 
+### v1.3.1 修复
+
+- 手动下载失败或取消后，自动解除本次请求产生的固定状态，不再留下无法删除的失败记录。
+- 启动时自动解除历史遗留的“失败/已取消且没有归档”的固定状态。
+- 失败、取消、历史版本等状态现在也可以取消固定。
+- 版本列表和版本详情增加固定/删除入口；固定版本取消固定后即可删除。
+- 静态资源版本更新为 `?v=1.3.1`。
+
 ### v1.3.0 更新
 
 - 下载 Release 时自动附带 **GitHub 源码归档**（ZIP 模板保存 `source-code.zip`，TAR.GZ 模板保存 `source-code.tar.gz`）。
@@ -29,7 +37,7 @@ ReleaseHub 定时检查你关注的 GitHub 仓库，发现新 Release 后自动�
   - 已下载：展示归档内真实文件清单；
   - 未下载：展示 GitHub Release 在线文件和源码归档入口。
 - 更新静态资源版本，避免旧页面缓存导致暂停/取消按钮看似无效；暂停、继续、取消已在真实部署中点击验证。
-- 版本号升级为 `1.3.0`。
+- 版本号升级为 `1.3.1`。
 
 ### v1.2.1 更新
 
@@ -309,7 +317,7 @@ GitHub 允许在 Release 发布后追加或替换附件。ReleaseHub 会为每�
 | `SCHEDULER_ENABLED` | `1` | 设为 `0` 可只提供网页/API，不自动检查 |
 | `PUID` / `PGID` | `1000` | 运行用户 UID/GID，入口脚本会调整 `/data` 所有者 |
 | `FORCE_CHOWN` | `0` | 设为 `1` 强制递归修正 `/data` 权限 |
-| `APP_VERSION` | `1.3.0` | 镜像/页面显示的版本号 |
+| `APP_VERSION` | `1.3.1` | 镜像/页面显示的版本号 |
 | `LOG_LEVEL` | `INFO` | `DEBUG` 可查看请求日志 |
 
 ### 忘记密码
@@ -412,7 +420,7 @@ sh scripts/build-multiarch.sh --push
 或指定镜像名：
 
 ```bash
-IMAGE=ghcr.io/me/releasehub:1.3.0 sh scripts/build-multiarch.sh --push
+IMAGE=ghcr.io/me/releasehub:1.3.1 sh scripts/build-multiarch.sh --push
 ```
 
 `--push` 是必要的：Docker 不能把多架构结果同时 `--load` 到本地。只在本机使用时直接 `docker build` 即可。
@@ -571,7 +579,7 @@ PY
 
 ```bash
 curl http://127.0.0.1:8080/healthz
-# {"status":"ok","version":"1.3.0","time":"..."}
+# {"status":"ok","version":"1.3.1","time":"..."}
 ```
 
 ### 数据会占用多少空间？

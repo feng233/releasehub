@@ -170,6 +170,14 @@ class Database:
             }.items():
                 if name not in columns:
                     conn.execute(f"ALTER TABLE releases ADD COLUMN {name} {ddl}")
+            # Failed/cancelled records without an archive have nothing to keep;
+            # unpin legacy rows that were auto-pinned by an older manual-download
+            # implementation. This makes them deletable again.
+            conn.execute(
+                "UPDATE releases SET pinned=0 "
+                "WHERE pinned=1 AND status IN ('failed','cancelled') "
+                "AND COALESCE(archive_path,'')=''"
+            )
             conn.commit()
             first_run = (
                 conn.execute("SELECT COUNT(*) AS n FROM settings").fetchone()["n"] == 0

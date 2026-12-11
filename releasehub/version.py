@@ -6,5 +6,5 @@ import os
 
 APP_NAME = "ReleaseHub"
 APP_NAME_CN = "版本港"
-VERSION = os.environ.get("APP_VERSION", "1.3.0")
+VERSION = os.environ.get("APP_VERSION", "1.3.1")
 USER_AGENT = f"ReleaseHub/{VERSION} (+https://github.com/)"

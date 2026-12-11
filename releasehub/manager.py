@@ -117,6 +117,8 @@ class ReleaseManager:
         self._states_guard = threading.Lock()
         self._controls: dict[int, DownloadControl] = {}
         self._controls_guard = threading.Lock()
+        self._manual_pins: dict[int, bool] = {}
+        self._manual_pins_guard = threading.Lock()
         self._stop = threading.Event()
         self._scheduler_thread: threading.Thread | None = None
         self._started = False
@@ -186,6 +188,22 @@ class ReleaseManager:
         with self._controls_guard:
             if self._controls.get(control.release_id) is control:
                 self._controls.pop(control.release_id, None)
+
+    def _finish_manual_pin(self, release_id: int, success: bool) -> None:
+        with self._manual_pins_guard:
+            auto_pinned = self._manual_pins.pop(release_id, False)
+        if not auto_pinned or success:
+            return
+        release = self.db.get_release(release_id)
+        self.db.update_release(release_id, {"pinned": 0})
+        if release:
+            project = self.db.get_project(int(release["project_id"]))
+            self.db.log(
+                "info",
+                f"{release['tag']} 手动下载失败，已自动取消固定",
+                project_id=int(release["project_id"]),
+                project_name=project["display_name"] if project else "",
+            )
 
     def pause_download(self, release_id: int) -> bool:
         control = self._get_control(release_id)
@@ -615,6 +633,10 @@ class ReleaseManager:
         if not lock.acquire(blocking=False):
             return False
         if pin:
+            auto_pinned = not bool(release.get("pinned"))
+            if auto_pinned:
+                with self._manual_pins_guard:
+                    self._manual_pins[release_id] = True
             self.db.update_release(release_id, {"pinned": 1})
             self.db.log(
                 "info", f"{release['tag']} 手动下载，已自动固定",
@@ -628,6 +650,7 @@ class ReleaseManager:
             self.executor.submit(self._run_download, release_id)
             return True
         except Exception:
+            self._finish_manual_pin(release_id, False)
             lock.release()
             self._set_state(int(project["id"]), "idle")
             raise
@@ -637,6 +660,7 @@ class ReleaseManager:
         if not release:
             return
         project_id = int(release["project_id"])
+        success = False
         try:
             project = self.db.get_project(project_id)
             if not project:
@@ -646,6 +670,7 @@ class ReleaseManager:
                 settings, project_token=project.get("token") or ""
             )
             self._download_release(project_id, release_id, client, settings)
+            success = True
         except DownloadCancelled:
             LOGGER.info("Download cancelled for release %s", release_id)
             project = self.db.get_project(project_id)
@@ -673,6 +698,7 @@ class ReleaseManager:
                 project_name=name,
             )
         finally:
+            self._finish_manual_pin(release_id, success)
             self._set_state(project_id, "idle")
             try:
                 self._get_lock(project_id).release()

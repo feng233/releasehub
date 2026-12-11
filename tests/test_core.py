@@ -218,6 +218,51 @@ class ManagerTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.manager.delete_release(int(by_tag["v2.0.0"]["id"]))
 
+    def test_manual_failed_download_is_unpinned(self):
+        FakeGitHub.set_releases([], {})
+        assets = fake_release(
+            1, "v-fail", "2026-01-01T00:00:00Z", 11, "tool.zip", 3
+        )["assets"]
+        release = self.db.create_release(
+            int(self.project["id"]),
+            {
+                "github_release_id": 991,
+                "tag": "v-fail",
+                "name": "v-fail",
+                "assets_json": json.dumps(assets),
+                "asset_fingerprint": "fp-fail",
+                "status": "available",
+            },
+        )
+        self.assertTrue(
+            self.manager.submit_download(int(release["id"]), pin=True)
+        )
+        deadline = time.time() + 8
+        while time.time() < deadline:
+            current = self.db.get_release(int(release["id"]))
+            if current and current["status"] != "downloading" and not self.manager.is_busy(
+                int(self.project["id"])
+            ):
+                break
+            time.sleep(0.05)
+        current = self.db.get_release(int(release["id"]))
+        self.assertEqual(current["status"], "failed")
+        self.assertFalse(current["pinned"])
+
+    def test_legacy_failed_pin_is_cleared(self):
+        release = self.db.create_release(
+            int(self.project["id"]),
+            {
+                "github_release_id": 992,
+                "tag": "v-old-fail",
+                "assets_json": "[]",
+                "status": "failed",
+                "pinned": 1,
+            },
+        )
+        self.db.initialize(admin_password="test-password", auth_disabled=True)
+        self.assertFalse(self.db.get_release(int(release["id"]))["pinned"])
+
     def test_targz_archive_includes_source(self):
         self.db.update_project(int(self.project["id"]), {"archive_format": "tar.gz"})
         FakeGitHub.set_releases(
